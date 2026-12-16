@@ -11,6 +11,7 @@ function mountCalls(){
  const button=section.querySelector('#joinVideoCall'),leave=section.querySelector('#leaveVideoCall'),status=section.querySelector('#callAvailability');
  function available(){const live=lessonTimeState(data.lesson).phase==='live';button.disabled=!live;status.textContent=live?'Сейчас время урока. Можно подключиться.':'Вход по расписанию: '+schoolDays[data.lesson.day]+', '+schoolTimes[data.lesson.slot]+'. Часовой пояс — устройство.'}
  available();const timer=setInterval(()=>{if(!document.body.contains(section)){clearInterval(timer);return}available()},10000);
+ document.querySelectorAll('[data-lesson-entry]').forEach(box=>box.addEventListener('click',()=>section.scrollIntoView({behavior:'smooth',block:'start'})));
  button.onclick=()=>{if(lessonTimeState(data.lesson).phase!=='live'){available();return}if(!confirm('Открыть видеокомнату внешнего сервиса Jitsi? Браузер спросит разрешение на камеру и микрофон. Не раскрывай личные данные.'))return;
   markLessonEntry(id);const frame=document.createElement('iframe');frame.className='call-frame';frame.title='Jitsi: настройка и участие в видеоуроке';frame.allow='camera; microphone; fullscreen; display-capture; autoplay';frame.allowFullscreen=true;frame.referrerPolicy='no-referrer';
   const url='https://meet.jit.si/'+encodeURIComponent(callRoomName(data.lesson))+'#config.prejoinConfig.enabled=true&config.startWithAudioMuted=true&config.startWithVideoMuted=true';frame.src=url;section.querySelector('#callHost').replaceChildren(frame);leave.hidden=false;button.hidden=true;
@@ -19,3 +20,7 @@ function mountCalls(){
  leave.onclick=()=>{section.querySelector('#callHost').replaceChildren();leave.hidden=true;button.hidden=false;status.textContent='Звонок закрыт. Проверь индикаторы камеры и микрофона браузера.'};
 }
 const renderWithoutCalls=render;render=function(){renderWithoutCalls();mountCalls()};render();
+if(location.hostname.endsWith('github.io')){
+ const originalTeacherBind=bindTeacher;bindTeacher=function(){originalTeacherBind();const b=document.querySelector('#askTeacher');if(b){b.disabled=true;const note=document.createElement('p');note.className='notice';note.textContent='На публичной версии Qwen недоступен: GitHub Pages не запускает ИИ-сервер. Локальная версия на компьютере поддерживает Ollama.';b.after(note)}};
+ if(location.hash==='#teacher')render();
+}
