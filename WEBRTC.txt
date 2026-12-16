@@ -1,4 +1,9 @@
 WebRTC demo: run python signaling.py alongside the local website server.
+Windows launcher: Open-Rango-WebRTC.cmd (keep both console windows open).
+API tests: python test_signaling.py
+Verified locally: two RTCPeerConnections exchanged a data-channel message
+through the signaling API. UI join/leave tested with no media devices.
+Real camera/audio transmission across two devices/networks is NOT tested.
 Signaling listens on 127.0.0.1:8091 by default, no dependencies.
 For deployment use an HTTPS reverse proxy, set RANGO_BIND=0.0.0.0 and PORT.
 Only explicitly allowed origins may call the service (RANGO_ORIGINS).

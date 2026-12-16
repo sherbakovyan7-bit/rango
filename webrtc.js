@@ -8,7 +8,8 @@ async function rtcStart(id,audio,video){
  try{
   base=($('#rtcServer').value||'').trim().replace(/\/$/,'');const url=new URL(base);if(url.protocol!=='https:'&&!(url.protocol==='http:'&&['127.0.0.1','localhost'].includes(url.hostname)))throw Error('Нужен HTTPS-сервер связи (HTTP разрешён только на localhost)');
   if(!confirm('WebRTC передаёт звук и видео участникам напрямую и может раскрывать им твой сетевой адрес. Сервер связи видит сигнальные данные. Продолжить?'))return;
-  stream=audio||video?await navigator.mediaDevices.getUserMedia({audio,video:video?{width:{ideal:640},height:{ideal:360},frameRate:{ideal:15,max:20}}:false}):new MediaStream();
+   stream=audio||video?await navigator.mediaDevices.getUserMedia({audio,video:video?{width:{ideal:640},height:{ideal:360},frameRate:{ideal:15,max:20}}:false}):new MediaStream();
+   if(epoch!==rtcEpoch){stream.getTracks().forEach(t=>t.stop());return}
   const room=callRoomName(sessionFor(id).lesson),joined=await rtcRequest(base,'/join',{room,name:state.profile?.name||'Участник'});auth={room,id:joined.id,token:joined.token};
   if(epoch!==rtcEpoch){stream.getTracks().forEach(t=>t.stop());rtcRequest(base,'/leave',auth).catch(()=>{});return}
   const s={base,auth,stream,peers:new Map(),timer:null};rtcSession=s;host.replaceChildren();
@@ -23,7 +24,7 @@ async function rtcStart(id,audio,video){
    for(const info of d.peers){if(s.peers.has(info.id))continue;const p=peer(info);if(auth.id<info.id){await p.pc.setLocalDescription(await p.pc.createOffer());await send(info.id,{type:'offer',sdp:p.pc.localDescription})}}
    for(const item of d.messages){const info=d.peers.find(p=>p.id===item.from);if(!info)continue;const p=peer(info),m=item.message;if(m.type==='candidate'){if(p.pc.remoteDescription)await p.pc.addIceCandidate(m.candidate);else p.queue.push(m.candidate)}else{await p.pc.setRemoteDescription(m.sdp);for(const c of p.queue)await p.pc.addIceCandidate(c);p.queue=[];if(m.type==='offer'){await p.pc.setLocalDescription(await p.pc.createAnswer());await send(info.id,{type:'answer',sdp:p.pc.localDescription})}}}
    status.textContent=d.peers.length?'Участников в комнате: '+(d.peers.length+1)+'. Соединения WebRTC устанавливаются напрямую.':'Ты в комнате. Ожидаем других участников. Не более 4 человек.';
-  }catch(e){if(rtcSession===s){status.textContent='Ошибка связи: '+e.message;rtcStop();return}}if(rtcSession===s)s.timer=setTimeout(poll,1200)}
+  }catch(e){if(rtcSession===s){status.textContent='Ошибка связи: '+e.message;rtcStop();host.replaceChildren();if(document.body.contains(host)){$('#joinVideoCall').hidden=false;$('#leaveVideoCall').hidden=true}return}}if(rtcSession===s)s.timer=setTimeout(poll,1200)}
   $('#joinVideoCall').hidden=true;$('#leaveVideoCall').hidden=false;$('#leaveVideoCall').onclick=()=>{rtcStop();host.replaceChildren();$('#joinVideoCall').hidden=false;$('#leaveVideoCall').hidden=true;status.textContent='Звонок завершён, медиадорожки остановлены.'};poll();
  }catch(e){stream?.getTracks().forEach(t=>t.stop());if(auth)rtcRequest(base,'/leave',auth).catch(()=>{});status.textContent='Не удалось подключиться: '+e.message+'. Для публичного сайта нужен доступный HTTPS-сервер связи.'}finally{rtcBusy=false}
 }
