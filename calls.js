@@ -7,7 +7,8 @@ function mountCalls(){
  const data=sessionFor(id);if(!data)return;
  const section=document.createElement('section');section.className='panel';section.id='callPanel';
  section.innerHTML='<h2>Видеоурок</h2><p>Перед входом Jitsi предложит указать имя и настроить камеру и микрофон. Разрешения выдаёт браузер — можно войти без камеры.</p><div class="notice">Внешний сервис Jitsi Meet. Его правила обработки данных применяются к звонку. Первый ведущий может быть обязан войти в аккаунт. Комнаты этой демоверсии общие и не защищены школьной авторизацией: не используйте их для конфиденциальных разговоров и реальных данных детей. Ведущему стоит включить пароль и зал ожидания.</div><div class="call-actions"><button class="primary" id="joinVideoCall">Войти на урок · камера и микрофон</button><button class="secondary" id="leaveVideoCall" hidden>Отключиться от звонка</button></div><p id="callAvailability" class="muted"></p><div id="callHost"></div>';
- document.querySelector('.classroom-layout').before(section);
+  document.querySelector('.classroom-layout').before(section);
+  section.querySelector('h2 + p').textContent='Имя берётся из профиля Ранго. Камера и микрофон выбираются на нашем экране входа; повторный экран знакомства Jitsi отключён.';
  const button=section.querySelector('#joinVideoCall'),leave=section.querySelector('#leaveVideoCall'),status=section.querySelector('#callAvailability');
  function available(){const live=lessonTimeState(data.lesson).phase==='live';button.disabled=!live;status.textContent=live?'Сейчас время урока. Можно подключиться.':'Вход по расписанию: '+schoolDays[data.lesson.day]+', '+schoolTimes[data.lesson.slot]+'. Часовой пояс — устройство.'}
  available();const timer=setInterval(()=>{if(!document.body.contains(section)){clearInterval(timer);return}available()},10000);
@@ -16,7 +17,11 @@ function mountCalls(){
   };
   section.startConference=(audio,video)=>{
   markLessonEntry(id);const frame=document.createElement('iframe');frame.className='call-frame';frame.title='Jitsi: настройка и участие в видеоуроке';frame.allow='camera; microphone; fullscreen; display-capture; autoplay';frame.allowFullscreen=true;frame.referrerPolicy='no-referrer';
-   const url='https://meet.jit.si/'+encodeURIComponent(callRoomName(data.lesson))+'#config.prejoinConfig.enabled=true&config.startWithAudioMuted='+(!audio)+'&config.startWithVideoMuted='+(!video);frame.src=url;section.querySelector('#callHost').replaceChildren(frame);leave.hidden=false;button.hidden=true;
+   const displayName=state.profile?.name?.trim()||'Участник Ранго';
+   const options={'config.prejoinConfig.enabled':false,'config.prejoinPageEnabled':false,'config.startWithAudioMuted':!audio,'config.startWithVideoMuted':!video,'userInfo.displayName':displayName};
+   const hash=Object.entries(options).map(([key,value])=>key+'='+encodeURIComponent(JSON.stringify(value))).join('&');
+   const url='https://meet.jit.si/'+encodeURIComponent(callRoomName(data.lesson))+'#'+hash;frame.src=url;section.querySelector('#callHost').replaceChildren(frame);leave.hidden=false;button.hidden=true;
+   status.textContent='Имя передано из профиля Ранго, повторная настройка Jitsi отключена. Если сервис требует авторизацию ведущего, это его обязательное правило — Ранго не может его отменить.';
   const link=document.createElement('a');link.className='secondary';link.textContent='Не открывается? Войти в отдельной вкладке ↗';link.href=url;link.target='_blank';link.rel='noopener noreferrer';section.querySelector('#callHost').append(link);
  };
  leave.onclick=()=>{section.querySelector('#callHost').replaceChildren();leave.hidden=true;button.hidden=false;status.textContent='Звонок закрыт. Проверь индикаторы камеры и микрофона браузера.'};
