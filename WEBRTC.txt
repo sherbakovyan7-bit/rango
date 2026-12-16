@@ -1,0 +1,11 @@
+WebRTC demo: run python signaling.py alongside the local website server.
+Signaling listens on 127.0.0.1:8091 by default, no dependencies.
+For deployment use an HTTPS reverse proxy, set RANGO_BIND=0.0.0.0 and PORT.
+Only explicitly allowed origins may call the service (RANGO_ORIGINS).
+Enter the deployed HTTPS signaling URL on the lesson page.
+GitHub Pages cannot host signaling.py. No server has been deployed for you.
+Mesh rooms limited to 4 people. For a class use SFU and authenticated access.
+STUN uses Google; direct media can expose network addresses to peers.
+TURN not configured: connectivity across all networks is NOT guaranteed.
+Rooms are a public demo, not protected student rooms. Tokens identify sessions,
+not real users. No recording, passwords, roster authority or production security.
