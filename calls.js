@@ -39,3 +39,4 @@ if(location.hostname.endsWith('github.io')){
  const originalTeacherBind=bindTeacher;bindTeacher=function(){originalTeacherBind();const b=document.querySelector('#askTeacher');if(b){b.disabled=true;const note=document.createElement('p');note.className='notice';note.textContent='На публичной версии Qwen недоступен: GitHub Pages не запускает ИИ-сервер. Локальная версия на компьютере поддерживает Ollama.';b.after(note)}};
  if(location.hash==='#teacher')render();
 }
+const navigationScript=document.createElement('script');navigationScript.src='school-navigation.js';document.body.appendChild(navigationScript);
